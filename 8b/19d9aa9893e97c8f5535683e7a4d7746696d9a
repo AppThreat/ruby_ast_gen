@@ -1,0 +1,21 @@
+lib/ruby_ast_gen.rb
+  s_3c9d2cf4cc7896::t_f2dc41b49010e5 286-296,298-305
+spec/discovery_spec.rb
+  s_3c9d2cf4cc7896::t_05cbe6abd8e373 91-172
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8b19d9aa9893e97c8f5535683e7a4d7746696d9a",
+  "prompts": {},
+  "sessions": {
+    "s_3c9d2cf4cc7896": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "sess_e804091d-8bda-4b0a-9012-67329fe226a7",
+        "model": "GLM-5.3"
+      },
+      "human_author": "Prabhu Subramanian <prabhu@appthreat.com>"
+    }
+  }
+}
