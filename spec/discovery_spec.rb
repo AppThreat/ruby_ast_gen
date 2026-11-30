@@ -88,6 +88,88 @@ RSpec.describe "file discovery and worker mechanics" do
     end
   end
 
+  describe "symlinked entries" do
+    # Every example here needs working File.symlink, which a locked-down Windows or container
+    # filesystem refuses; skipping the example beats failing it on a platform that cannot run it.
+    def make_link(target, link_path)
+      File.symlink(target, link_path)
+    rescue NotImplementedError, Errno::EPERM, Errno::EACCES
+      skip "this platform refuses symlink creation"
+    end
+
+    it "parses a normal layout unchanged" do
+      Dir.mktmpdir do |input_dir|
+        File.write(File.join(input_dir, "app.rb"), "x = 1\n")
+        FileUtils.mkdir_p(File.join(input_dir, "lib"))
+        File.write(File.join(input_dir, "lib", "inner.rb"), "y = 2\n")
+
+        parse_into(input_dir) do |out_dir|
+          emitted = Dir.glob("#{out_dir}/**/*.json").sort
+            .map { |path| path.delete_prefix("#{out_dir}/") }
+          expect(emitted).to eq(["app.rb.json", "lib/inner.rb.json"])
+        end
+      end
+    end
+
+    it "skips a link aimed at a file outside the input" do
+      Dir.mktmpdir do |outside_dir|
+        outside_file = File.join(outside_dir, "outside.rb")
+        File.write(outside_file, "leak = true\n")
+
+        Dir.mktmpdir do |input_dir|
+          File.write(File.join(input_dir, "app.rb"), "x = 1\n")
+          make_link(outside_file, File.join(input_dir, "linked.rb"))
+
+          parse_into(input_dir) do |out_dir|
+            expect(Dir.glob("#{out_dir}/**/*.json").map { |f| File.basename(f) }).to eq(["app.rb.json"])
+          end
+        end
+      end
+    end
+
+    it "does not descend into a link aimed at a directory outside the input" do
+      Dir.mktmpdir do |outside_dir|
+        FileUtils.mkdir_p(File.join(outside_dir, "nested"))
+        File.write(File.join(outside_dir, "nested", "outside.rb"), "leak = true\n")
+
+        Dir.mktmpdir do |input_dir|
+          File.write(File.join(input_dir, "app.rb"), "x = 1\n")
+          make_link(outside_dir, File.join(input_dir, "linked_tree"))
+
+          parse_into(input_dir) do |out_dir|
+            expect(Dir.glob("#{out_dir}/**/*.json").map { |f| File.basename(f) }).to eq(["app.rb.json"])
+          end
+        end
+      end
+    end
+
+    it "keeps a link whose target stays inside the input" do
+      Dir.mktmpdir do |input_dir|
+        FileUtils.mkdir_p(File.join(input_dir, "lib"))
+        File.write(File.join(input_dir, "app.rb"), "x = 1\n")
+        File.write(File.join(input_dir, "lib", "inner.rb"), "y = 2\n")
+        make_link(File.join(input_dir, "lib", "inner.rb"), File.join(input_dir, "alias.rb"))
+
+        parse_into(input_dir) do |out_dir|
+          emitted = Dir.glob("#{out_dir}/**/*.json").map { |f| File.basename(f) }.sort
+          expect(emitted).to eq(["alias.rb.json", "app.rb.json", "inner.rb.json"])
+        end
+      end
+    end
+
+    it "skips a dangling link without failing the run" do
+      Dir.mktmpdir do |input_dir|
+        File.write(File.join(input_dir, "app.rb"), "x = 1\n")
+        make_link(File.join(input_dir, "gone.rb"), File.join(input_dir, "dangling.rb"))
+
+        parse_into(input_dir) do |out_dir|
+          emitted = Dir.glob("#{out_dir}/**/*.json").map { |f| File.basename(f) }
+          expect(emitted).to eq(["app.rb.json"])
+        end
+      end
+    end
+  end
+
   describe "--threads" do
     it "parses every file with a single worker" do
       Dir.mktmpdir do |input_dir|

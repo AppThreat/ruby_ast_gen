@@ -283,7 +283,26 @@ module RubyAstGen
     # and `.irbrc` were never parsed (plan 03 §5). SKIPPED_DIRECTORIES keeps that from pulling in
     # tool caches — a repo with `bundle config path .bundle` would otherwise hand us every
     # vendored gem, which the default exclusion regex does not cover.
+    #
+    # Dir.glob does not descend into symlinked directories, but it does list a symlink to a file,
+    # and File.file? follows links, so a committed link aimed at a file outside the input was
+    # parsed and its AST emitted under the in-repo link name. Links are therefore resolved here
+    # and kept only when their target sits under the input's real path, computed once for the
+    # scan; links that stay inside the tree keep working. realpath raises on a dangling link or
+    # an unreadable target, and such an entry is skipped without counting as anything — File.file?
+    # is false for it too, so the symlink branch has to sit ahead of that check.
+    real_dir = File.realpath(dir_path)
+    link_prefix = real_dir.end_with?("/") ? real_dir : "#{real_dir}/"
+
     Dir.glob("#{dir_path}/**/*", File::FNM_DOTMATCH).each do |path|
+      if File.symlink?(path)
+        begin
+          real_path = File.realpath(path)
+        rescue StandardError
+          next
+        end
+        next unless real_path.start_with?(link_prefix)
+      end
       next unless File.file?(path)
       relative_dir = path.sub("#{dir_path}/", '')
       if skipped_directory?(relative_dir)
