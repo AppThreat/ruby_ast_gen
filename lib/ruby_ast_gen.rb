@@ -285,14 +285,15 @@ module RubyAstGen
     # vendored gem, which the default exclusion regex does not cover.
     #
     # Dir.glob does not descend into symlinked directories, but it does list a symlink to a file,
-    # and File.file? follows links, so a committed link aimed at a file outside the input was
-    # parsed and its AST emitted under the in-repo link name. Links are therefore resolved here
-    # and kept only when their target sits under the input's real path, computed once for the
-    # scan; links that stay inside the tree keep working. realpath raises on a dangling link or
-    # an unreadable target, and such an entry is skipped without counting as anything — File.file?
-    # is false for it too, so the symlink branch has to sit ahead of that check.
+    # and File.file? follows links. A link is therefore resolved and kept only when its target sits
+    # under the real path of the input, computed once for the scan, so a link to a file in another
+    # tree is never parsed while links that stay inside the tree work. realpath raises on a
+    # dangling link or an unreadable target; such an entry is skipped without being counted.
+    # File.file? is false for it too, so the symlink branch sits ahead of that check. Windows
+    # paths are compared without regard to case, as the file system treats them.
     real_dir = File.realpath(dir_path)
     link_prefix = real_dir.end_with?("/") ? real_dir : "#{real_dir}/"
+    link_prefix = link_prefix.downcase if Gem.win_platform?
 
     Dir.glob("#{dir_path}/**/*", File::FNM_DOTMATCH).each do |path|
       if File.symlink?(path)
@@ -301,6 +302,7 @@ module RubyAstGen
         rescue StandardError
           next
         end
+        real_path = real_path.downcase if Gem.win_platform?
         next unless real_path.start_with?(link_prefix)
       end
       next unless File.file?(path)
