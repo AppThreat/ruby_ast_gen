@@ -34,7 +34,7 @@
 #     #753 fix chain is in the driver), given the MSYS2 ucrt64 toolchain this
 #     workflow installs and the SDK config.h patch build/sea.ps1 applies (see
 #     its header). SEA_BUNDLED_PRISM=1 remains available to press without a
-#     compiler, using the runtime's prism 1.8.1 instead of ~> 2.2; tags always
+#     compiler, using the runtime's prism 1.8.1 instead of ~> 2.3; tags always
 #     press the native build, because a release must not ship an older prism
 #     than the gem. The leg still blocks nothing (continue-on-error).
 #
@@ -234,7 +234,7 @@ jobs:
           if-no-files-found: error
 
   # Experimental and deliberately non-blocking (continue-on-error, absent from
-  # the release job's needs:). Every run presses the native prism ~> 2.2 build:
+  # the release job's needs:). Every run presses the native prism ~> 2.3 build:
   # the MSYS2 ucrt64 toolchain is installed below, and build/sea.ps1 patches
   # the SDK config.h that tebako-runtime-ruby v0.2.38 broke for mingw builds
   # (its header has the details). The .exe artifact therefore exists on every

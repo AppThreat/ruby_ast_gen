@@ -167,7 +167,7 @@ source "https://rubygems.org"
 
 gem "ostruct", "~> 0.6.3"
 gem "parser", "~> 3.3.14.0"
-gem "prism", "~> 2.2"
+gem "prism", "~> 2.3"
 GEMFILE
 
 # ---------------------------------------------------------------------------
@@ -197,7 +197,7 @@ echo 'raise "hostile RUBYLIB shadowed the packaged parser gem"' \
   >"$HOSTILE_TMP/parser/source/buffer.rb"
 echo 'raise "hostile RUBYLIB shadowed the packaged stdlib"' >"$HOSTILE_TMP/json.rb"
 
-# The prism floor the pressed Gemfile asks for ("~> 2.2" -> 2.2). Checking only
+# The prism floor the pressed Gemfile asks for ("~> 2.3" -> 2.3). Checking only
 # that *a* prism backend loaded would pass with an older prism, such as the
 # runtime's default gem.
 PRISM_MIN=$(sed -n 's/^gem "prism", "~> \(.*\)"$/\1/p' "$BUILD_ROOT/Gemfile")
