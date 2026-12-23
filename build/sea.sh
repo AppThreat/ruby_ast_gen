@@ -17,10 +17,10 @@
 # No Ruby is needed: tebako press installs the gems inside the pinned runtime.
 #
 # Inputs (environment):
-#   SEA_RUBY_VERSION  CRuby runtime pressed into the binary (default 4.0.7; must
-#                     exist in `tebako info runtimes --remote` for the platform,
-#                     with its .asc signature: 4.0.6 has none for macos-arm64)
-#   TEBAKO_VERSION    pinned tebako release used for pressing (default v2.8.77).
+#   SEA_RUBY_VERSION  CRuby runtime pressed into the binary (default 4.0.10;
+#                     must exist in `tebako info runtimes --remote` for the
+#                     platform)
+#   TEBAKO_VERSION    pinned tebako release used for pressing (default v2.8.108).
 #                     A tebako already on PATH is used only if it is this
 #                     version; otherwise the pinned release is installed into
 #                     ~/.local/bin, replacing whatever copy is there.
@@ -37,10 +37,10 @@
 set -eu
 
 REPO_ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
-SEA_RUBY_VERSION=${SEA_RUBY_VERSION:-4.0.7}
+SEA_RUBY_VERSION=${SEA_RUBY_VERSION:-4.0.10}
 # The pinned tebako release used for pressing. The value must carry the v: the
 # tag names the release download URLs below.
-TEBAKO_VERSION=${TEBAKO_VERSION:-v2.8.77}
+TEBAKO_VERSION=${TEBAKO_VERSION:-v2.8.108}
 TEBAKO_VERSION="v${TEBAKO_VERSION#v}"
 SEA_UPX=${SEA_UPX:-0}
 SEA_DIST=${SEA_DIST:-$REPO_ROOT/dist}

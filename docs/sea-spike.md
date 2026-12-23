@@ -415,3 +415,26 @@ SDK), and the `/C/...` Makefile paths, which the MSYS make tolerates but tebako
 should emit in mixed `C:/...` form. Publishing the Windows executable also still
 waits on a real x64 Windows machine (the #17 recommendation), which the VM cannot
 provide.
+
+## Retest on 2026-12-23: prism 2.3, tebako v2.8.108 and Ruby 4.0.10
+
+Measured on the same Parallels Windows 11 ARM64 VM.
+
+- prism 2.3.0 has a precompiled `x64-mingw-ucrt` gem and the runtime already carries racc,
+  so the press compiles no gem. The `config.h` patch described above is gone from
+  `build/sea.ps1`: a press without it succeeds with tebako v2.8.77 and Ruby 4.0.7, and
+  the SDK for Ruby 4.0.10 (v0.2.44) has the correct defines anyway.
+- The ucrt64 gcc is still required. The press runs Ruby's configure to provision the SDK,
+  and without a compiler it stops with "C compiler cannot create executables".
+- The x64 executable and the gem gave the same output for Ruby's standard library (731
+  files), once `ruby_version` is masked. The gem was run both as x64 and as native arm64.
+- Six simultaneous first starts on an empty cache all succeeded. A first start with an
+  unwritable `TEBAKO_HOME` stops with exit 74 and "Access is denied".
+- The gem runs natively on Windows arm64 without a compiler, because prism 2.3.0 also has
+  an `aarch64-mingw-ucrt` gem.
+- A native arm64 executable still cannot be pressed: tebako publishes no `tebako` or
+  `tebako-bootstrap` for `windows-ucrt-arm64`. Its arm64 runtime (v0.17.25, Ruby 4.0.10) does
+  run this application, from an image assembled by hand with `tfs mkimage`, with the same
+  output as the x64 executable.
+- tebako v2.8.109 is not used: its release has no macOS arm64 binaries and no `SHA256SUMS`,
+  which both build scripts verify.
