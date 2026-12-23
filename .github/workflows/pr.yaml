@@ -31,9 +31,11 @@ jobs:
           # the language level jruby-9.4 implements, so it stays until that floor moves.
           - { os: ubuntu-24.04, ruby: "3.1.7" }
           - { os: ubuntu-24.04, ruby: "3.2.11" }
-          - { os: ubuntu-24.04, ruby: "3.3.12" }
-          - { os: ubuntu-24.04, ruby: "3.4.10" }
-          - { os: ubuntu-24.04, ruby: "4.0.6" }
+          - { os: ubuntu-24.04, ruby: "3.3.14" }
+          - { os: ubuntu-24.04, ruby: "3.4.13" }
+          - { os: ubuntu-24.04, ruby: "4.0.10" }
+          # Ruby 4.1 preview. It becomes a required row once 4.1.0 is final.
+          - { os: ubuntu-24.04, ruby: "4.1.0-preview2", experimental: true }
           # Alternative implementations: the short version selects the newest patch of the line.
           # JRuby matters most - the released gem is packaged for it.
           - { os: ubuntu-24.04, ruby: "jruby-9.4" }
@@ -50,11 +52,11 @@ jobs:
           # every press. More legs here only queue more jobs on the small macOS runner pool,
           # which is where PRs starve and get cancelled (three macOS test legs plus two release
           # legs once queued five macOS jobs off one push).
-          - { os: windows-latest, ruby: "3.4.10" }
-          - { os: windows-latest, ruby: "4.0.6" }
-          - { os: macos-26, ruby: "4.0.6" }
-          - { os: ubuntu-24.04-arm, ruby: "3.4.10" }
-          - { os: ubuntu-24.04-arm, ruby: "4.0.6" }
+          - { os: windows-latest, ruby: "3.4.13" }
+          - { os: windows-latest, ruby: "4.0.10" }
+          - { os: macos-26, ruby: "4.0.10" }
+          - { os: ubuntu-24.04-arm, ruby: "3.4.13" }
+          - { os: ubuntu-24.04-arm, ruby: "4.0.10" }
           # An older distribution, kept on the oldest supported runtime, so the pair that is most
           # likely to break packaging is exercised together.
           - { os: ubuntu-22.04, ruby: "3.1.7" }
@@ -70,7 +72,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Set up Ruby
-        uses: ruby/setup-ruby@95ef2b042f9d7a56d8268cba8559e2842e2ad01b  # v1
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973  # v1.349.0
         with:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
