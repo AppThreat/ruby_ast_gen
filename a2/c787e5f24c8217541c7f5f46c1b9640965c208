@@ -1,0 +1,27 @@
+.github/workflows/release.yaml
+  s_01cf817480fa3a::t_81ab03dfd0144e 11-13,29-31,37,116-122,237
+Gemfile
+  s_01cf817480fa3a::t_2de3d554ae6fa3 8-11
+build/sea.ps1
+  s_01cf817480fa3a::t_a2d079a3ea7aba 44,206-207,216
+build/sea.sh
+  s_01cf817480fa3a::t_39c0733e412d2e 29-30,139-142,155,169-170,200
+spec/sea_bundle_spec.rb
+  s_01cf817480fa3a::t_2488819db285bb 45,55-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a2c787e5f24c8217541c7f5f46c1b9640965c208",
+  "prompts": {},
+  "sessions": {
+    "s_01cf817480fa3a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2621ab08-d3d0-4793-828a-58cfc75258d9",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Team AppThreat <cloud@appthreat.com>"
+    }
+  }
+}
