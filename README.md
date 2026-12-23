@@ -2,8 +2,8 @@
 
 A Ruby parser than dumps the AST as JSON output. Uses both the
 [`parser` gem](https://github.com/whitequark/parser/tree/90e0a4e2be86b02c423c77337adcfccdf6dd611b) and prism gem, thus supports
-parsing Ruby version 1.8, 1.9, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 3.0, 3.1, 3.2, 3.3, 3.4, and 4.0 syntax with
-backwards-compatible AST formats.
+parsing Ruby version 1.8, 1.9, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 3.0, 3.1, 3.2, 3.3, 3.4, 4.0, and 4.1 (preview) syntax
+with backwards-compatible AST formats.
 
 ## Usage
 
@@ -14,7 +14,7 @@ single self-contained executable per platform:
 `ruby_ast_gen-<version>-<platform>`, where `<platform>` is one of
 `linux-gnu-x86_64`, `linux-gnu-arm64`, `linux-musl-x86_64`, `linux-musl-arm64`,
 `macos-arm64` or `macos-x86_64`. A Windows build (x64) now exists with the full
-prism 1.9 backend, pressed with tebako v2.8.77 plus the MSYS2 ucrt64 toolchain
+prism backend, pressed with tebako v2.8.77 plus the MSYS2 ucrt64 toolchain
 and a small SDK patch (see `docs/sea-spike.md`), but it is not attached to
 releases yet: it still waits on verification on a real x64 Windows machine.
 
@@ -102,8 +102,8 @@ rather than runtime version. The effective backend is recorded in the top-level 
 key of every generated JSON file (alongside `generator_version` and `ruby_version`):
 
 - When the `prism` gem is available, the **newest grammar** its translation layer supports is
-  used regardless of the running Ruby version — e.g. a Ruby 3.1 runtime can parse Ruby 4.0
-  source (leading `&&`/`||` continuation lines).
+  used regardless of the running Ruby version. For example, a Ruby 3.1 runtime can parse Ruby 4.1
+  source (`&nil` parameters, trailing commas in method signatures).
 - `--parser-target x.y` pins the grammar instead, resolved in order of fidelity:
   1. the prism translation grammar for exactly that version (e.g. `3.4` →
      `Prism::Translation::Parser34`);
@@ -114,6 +114,9 @@ key of every generated JSON file (alongside `generator_version` and `ruby_versio
 - If a file fails with a syntax error under the selected grammar, parsing is retried once with
   the newest grammar before the file is skipped (skipped when that is the grammar that just
   failed).
+- The Ruby 4.1 grammar needs prism 2.2 or newer. prism 2.0 and 2.1 (2.1.0 is the default gem of
+  Ruby 4.1.0-preview2) fail on a method that has both a `&nil` parameter and a body, so a run
+  outside Bundler on such a runtime needs a newer prism installed.
 - Without the `prism` gem, the `parser` gem's `Parser::CurrentRuby` is used (runtime-version
   grammar).
 
