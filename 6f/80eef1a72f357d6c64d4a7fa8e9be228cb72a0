@@ -1,0 +1,24 @@
+.github/workflows/release.yaml
+  s_01cf817480fa3a::t_4f8f4e7bc14eb5 246
+  s_01cf817480fa3a::t_4e600b0acabd23 27-30,34-38,47-48,55-60,75,79,95-96,191-193,196,215,234-236,245,247-248,266-286,289-290,344,346
+.github/workflows/pr.yaml
+  s_01cf817480fa3a::t_4e600b0acabd23 12,15,53-54,80-99
+  s_01cf817480fa3a::t_599f5b0e12064c 11,13-14
+  s_01cf817480fa3a::t_2bbed2cd3d3ba7 100-102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6f80eef1a72f357d6c64d4a7fa8e9be228cb72a0",
+  "prompts": {},
+  "sessions": {
+    "s_01cf817480fa3a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2621ab08-d3d0-4793-828a-58cfc75258d9",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Team AppThreat <cloud@appthreat.com>"
+    }
+  }
+}
