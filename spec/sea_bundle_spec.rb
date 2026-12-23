@@ -42,7 +42,7 @@ RSpec.describe "the SEA build Gemfile" do
     # Set equality in both directions: a runtime gem added to the Gemfile but
     # not vendored ships a binary missing a dependency, and a gem vendored but
     # not declared ships one the gem itself does not use. Verbatim string
-    # comparison, deliberately: "~> 1.9" in the build copy and "~> 1.10" in the
+    # comparison, deliberately: "~> 2.3" in the build copy and "~> 2.4" in the
     # Gemfile would both satisfy a version-interval check, but only one of them
     # is what the gem actually declares.
     expect(sea_sh_gem_lines).to eq(repo_runtime_gem_lines)
@@ -52,8 +52,8 @@ RSpec.describe "the SEA build Gemfile" do
     # A floor under the set comparison above: it would still pass if both sides
     # lost the same gem, and a binary without these two cannot parse anything.
     expect(sea_sh_gem_lines).to include(
-      %q{gem "parser", "~> 3.3.13.0"},
-      %q{gem "prism", "~> 1.9"}
+      %q{gem "parser", "~> 3.3.14.0"},
+      %q{gem "prism", "~> 2.3"}
     )
   end
 end

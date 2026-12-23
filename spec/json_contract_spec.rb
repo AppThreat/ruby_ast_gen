@@ -4,11 +4,11 @@ require "tempfile"
 require "json"
 
 RSpec.describe "JSON shape contracts" do
-  def parse_source(source)
+  def parse_source(source, **options)
     file = Tempfile.new(["json_contract", ".rb"])
     file.write(source)
     file.rewind
-    RubyAstGen.parse_file(file.path, File.basename(file.path))
+    RubyAstGen.parse_file(file.path, File.basename(file.path), **options)
   ensure
     file&.close
     file&.unlink
@@ -640,16 +640,84 @@ RSpec.describe "JSON shape contracts" do
     end
   end
 
-  it "emits blocknilarg as an anonymous parameter once a grammar accepts `def foo(&nil)`" do
-    source = "def foo(&nil)\nend\n"
-    unless SpecCapabilities.grammar_accepts?(source)
-      skip "#{RubyAstGen.parser_for_current_ruby(log: false)} cannot parse `def foo(&nil)` yet (Ruby 4.1 syntax)"
+  describe "Ruby 4.1 syntax", if: SpecCapabilities::GRAMMAR_AT_LEAST.call("4.1") do
+    def args_of(node)
+      strip_metadata(node[:arguments])
     end
 
-    ast = parse_source(source)
-    blocknilarg = flatten_nodes(ast).find { |node| node[:type] == "blocknilarg" }
-    expect(blocknilarg).not_to be_nil
-    expect(blocknilarg).to include(value: nil)
-    expect(blocknilarg).not_to have_key(:children)
+    it "emits `&nil` as a childless blocknilarg parameter with a null value" do
+      ast = parse_source(<<~RUBY)
+        def plain(&nil)
+        end
+
+        def with_body(a, &nil)
+          a
+        end
+
+        def self.singleton(&nil)
+          1
+        end
+
+        x { |a, &nil| a }
+        ->(&nil) {}
+      RUBY
+
+      plain, with_body, singleton, block, lambda_block = ast[:body]
+      no_block = {type: "blocknilarg", value: nil}
+      positional = {type: "arg", value: :a}
+
+      expect(plain).to include(type: "def", name: :plain, body: nil)
+      expect(args_of(plain)).to eq(type: "args", children: [no_block])
+      expect(with_body[:body]).to include(type: "lvar", value: :a)
+      expect(args_of(with_body)).to eq(type: "args", children: [positional, no_block])
+      expect(singleton).to include(type: "defs", name: :singleton)
+      expect(args_of(singleton)).to eq(type: "args", children: [no_block])
+      expect(block).to include(type: "block")
+      expect(args_of(block)).to eq(type: "args", children: [positional, no_block])
+      expect(lambda_block[:call_name]).to include(type: "send", name: :lambda)
+      expect(args_of(lambda_block)).to eq(type: "args", children: [no_block])
+      flatten_nodes(ast).select { |node| node[:type] == "blocknilarg" }.each do |node|
+        expect_metadata_shape(node)
+        expect(node[:meta_data][:code]).to eq("&nil")
+        expect(node.keys).to contain_exactly(:type, :meta_data, :value)
+      end
+    end
+
+    # A trailing comma adds no node, so each signature must give the tree it gives without one.
+    {
+      "positional parameters" => ["def f(a, b,)\nend\n", "def f(a, b)\nend\n"],
+      "an optional parameter" => ["def f(a = 1,)\nend\n", "def f(a = 1)\nend\n"],
+      "a splat" => ["def f(*a,)\nend\n", "def f(*a)\nend\n"],
+      "keyword parameters" => ["def f(a:, b: 1,)\nend\n", "def f(a:, b: 1)\nend\n"],
+      "a keyword splat" => ["def f(**a,)\nend\n", "def f(**a)\nend\n"],
+      "`**nil`" => ["def f(a, **nil,)\nend\n", "def f(a, **nil)\nend\n"],
+      "a singleton method" => ["def self.f(a,)\nend\n", "def self.f(a)\nend\n"],
+      "block parameters" => ["x { |a, b,| a }\n", "x { |a, b| a }\n"]
+    }.each do |description, (with_comma, without_comma)|
+      it "accepts a trailing comma after #{description} without changing the shape" do
+        trees = [with_comma, without_comma].map do |source|
+          ast = parse_source(source)
+          strip_metadata(ast.slice(:type, :base, :name, :call_name, :arguments, :body))
+        end
+
+        expect(trees.first).to eq(trees.last)
+        expect(trees.first[:arguments]).to include(type: "args")
+      end
+    end
+
+    it "parses 4.1 syntax under an older parser target by retrying with the newest grammar" do
+      ["def f(&nil)\nend\n", "def f(a,)\nend\n"].each do |source|
+        ast = parse_source(source, parser_target: "4.0")
+
+        expect(ast).to include(type: "def", parser_backend: RubyAstGen.newest_prism_translation_parser.to_s)
+      end
+    end
+
+    it "rejects a trailing comma where Ruby 4.1 does not allow one" do
+      ["def f(a, &b,)\nend\n", "def f(&nil,)\nend\n", "def f(...,)\nend\n", "->(a,) {}\n",
+        "x { |a:,| }\n"].each do |source|
+        expect(SpecCapabilities.grammar_accepts?(source)).to be(false), "accepted #{source.inspect}"
+      end
+    end
   end
 end
