@@ -8,6 +8,11 @@ on:
       - main
   workflow_dispatch:
 
+# A new push to a pull request replaces its running tests. Other runs never share a group.
+concurrency:
+  group: test-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   test:
     name: ${{ matrix.ruby }} on ${{ matrix.os }}
@@ -45,16 +50,10 @@ jobs:
           - { os: ubuntu-24.04, ruby: "truffleruby-34.0" }
 
           # OS coverage on the current stable releases. Windows is the interesting one: path
-          # separators and dotfile globbing are where directory discovery differs. macOS gets a
-          # single leg on the current stable CRuby: its path handling is POSIX like Linux's, so
-          # what it actually adds is the OS's own behaviour (default encoding, glob quirks), and
-          # the release workflow's SEA legs already build and smoke-test the macOS binaries on
-          # every press. More legs here only queue more jobs on the small macOS runner pool,
-          # which is where PRs starve and get cancelled (three macOS test legs plus two release
-          # legs once queued five macOS jobs off one push).
+          # separators and dotfile globbing are where directory discovery differs. macOS is
+          # tested by the separate job below.
           - { os: windows-latest, ruby: "3.4.13" }
           - { os: windows-latest, ruby: "4.0.10" }
-          - { os: macos-26, ruby: "4.0.10" }
           - { os: ubuntu-24.04-arm, ruby: "3.4.13" }
           - { os: ubuntu-24.04-arm, ruby: "4.0.10" }
           # An older distribution, kept on the oldest supported runtime, so the pair that is most
@@ -75,6 +74,29 @@ jobs:
         uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973  # v1.349.0
         with:
           ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+      - name: Run the default task
+        run: bundle exec rake
+
+  # Not run on pull requests: macOS runners are scarce, and path handling there is POSIX like
+  # Linux's. What this adds is the OS's own behaviour (default encoding, glob quirks), checked
+  # after each merge and on demand through a manual dispatch.
+  test-macos:
+    name: 4.0.10 on macos-26
+    if: github.event_name != 'pull_request'
+    env:
+      BUNDLE_JOBS: 4
+      BUNDLE_RETRY: 3
+      CI: true
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973  # v1.349.0
+        with:
+          ruby-version: "4.0.10"
           bundler-cache: true
       - name: Run the default task
         run: bundle exec rake
