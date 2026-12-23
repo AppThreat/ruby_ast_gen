@@ -41,7 +41,7 @@
 # SEA_BUNDLED_PRISM=1 still avoids the native build entirely: it drops prism
 # from the pressed Gemfile, so only pure-Ruby gems are installed, no compiler
 # is needed, and the executable uses the runtime's default prism gem (1.8.1 in
-# runtime 4.0.7) instead of ~> 1.9. The smoke test then accepts that older
+# runtime 4.0.7) instead of ~> 2.2. The smoke test then accepts that older
 # prism and says so.
 #
 #   ./build/sea.ps1                     # press with the pinned defaults
@@ -203,8 +203,8 @@ try {
 source "https://rubygems.org"
 
 gem "ostruct", "~> 0.6.3"
-gem "parser", "~> 3.3.13.0"
-gem "prism", "~> 1.9"
+gem "parser", "~> 3.3.14.0"
+gem "prism", "~> 2.2"
 "@ | Set-Content (Join-Path $BuildRoot "Gemfile")
     # SEA_BUNDLED_PRISM=1 drops the prism line so that no native extension is
     # compiled at press time and the runtime's default prism gem is used
@@ -213,7 +213,7 @@ gem "prism", "~> 1.9"
         (Get-Content (Join-Path $BuildRoot "Gemfile")) -notmatch '^gem "prism"' |
             Set-Content (Join-Path $BuildRoot "Gemfile")
     }
-    # The prism floor the Gemfile asks for ("~> 1.9" -> 1.9), read from the
+    # The prism floor the Gemfile asks for ("~> 2.2" -> 2.2), read from the
     # script's own copy so it cannot drift from the line above.
     $PrismMin = [version]((Select-String -Path $PSCommandPath -Pattern '^gem "prism", "~> (.*)"$').Matches[0].Groups[1].Value)
 

@@ -26,8 +26,8 @@
 #                     ~/.local/bin, replacing whatever copy is there.
 #   MACOSX_DEPLOYMENT_TARGET
 #                     macOS only (default 14.0, the tebako runtime's own floor).
-#                     prism's extension is compiled at press time, and without
-#                     this it targets the build host's macOS version.
+#                     Applies to any extension compiled at press time, which
+#                     would otherwise target the build host's macOS version.
 #   SEA_UPX           1 to UPX-compress the binary and verify it still runs
 #                     (Linux only; falls back to the plain binary on any failure)
 #   SEA_DIST          output directory (default: dist)
@@ -136,9 +136,10 @@ if ! tebako_is_pinned; then
 fi
 echo "sea.sh: using $(command -v tebako) ($(tebako --version 2>/dev/null | head -1))"
 
-# prism's native extension is compiled during the press. On macOS clang then
-# targets the build host's OS unless told otherwise: pressed on a macos-26
-# runner, prism.bundle carried minos 26.0 while the runtime itself says 14.0.
+# prism ships precompiled platform gems, and the press installs one when it
+# matches the runtime (Ruby 3.3 to 4.0). Otherwise the extension is compiled
+# during the press, and clang on macOS targets the build host's OS unless told
+# otherwise, while the runtime itself supports 14.0.
 if [ "$os" = Darwin ]; then
   MACOSX_DEPLOYMENT_TARGET=${MACOSX_DEPLOYMENT_TARGET:-14.0}
   export MACOSX_DEPLOYMENT_TARGET
@@ -151,7 +152,7 @@ fi
 #    (the gemspec-based layout of the repository is explicitly unsupported by
 #    tebako's deploy step). press installs the gems itself, inside the pinned
 #    runtime, so no Ruby is needed on the build machine and prism's native
-#    extension is always compiled against the runtime that ships in the binary.
+#    extension always matches the runtime that ships in the binary.
 # ---------------------------------------------------------------------------
 BUILD_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/ruby-ast-gen-sea.XXXXXX")
 mkdir -p "$BUILD_ROOT"
@@ -165,8 +166,8 @@ cat >"$BUILD_ROOT/Gemfile" <<'GEMFILE'
 source "https://rubygems.org"
 
 gem "ostruct", "~> 0.6.3"
-gem "parser", "~> 3.3.13.0"
-gem "prism", "~> 1.9"
+gem "parser", "~> 3.3.14.0"
+gem "prism", "~> 2.2"
 GEMFILE
 
 # ---------------------------------------------------------------------------
@@ -196,7 +197,7 @@ echo 'raise "hostile RUBYLIB shadowed the packaged parser gem"' \
   >"$HOSTILE_TMP/parser/source/buffer.rb"
 echo 'raise "hostile RUBYLIB shadowed the packaged stdlib"' >"$HOSTILE_TMP/json.rb"
 
-# The prism floor the pressed Gemfile asks for ("~> 1.9" -> 1.9). Checking only
+# The prism floor the pressed Gemfile asks for ("~> 2.2" -> 2.2). Checking only
 # that *a* prism backend loaded would pass with an older prism, such as the
 # runtime's default gem.
 PRISM_MIN=$(sed -n 's/^gem "prism", "~> \(.*\)"$/\1/p' "$BUILD_ROOT/Gemfile")
