@@ -1,0 +1,27 @@
+README.md
+  s_faf38ef13e51b5::t_c09cefb0425d5a 167-168
+lib/ruby_ast_gen.rb
+  s_faf38ef13e51b5::t_c65f653fa5adf3 747-750,781-783,788-789
+lib/ruby_ast_gen/byte_literals.rb
+  s_faf38ef13e51b5::t_6365d60c9b6dd2 8-9,18,23,46,49-55,77
+spec/encoding_spec.rb
+  s_faf38ef13e51b5::t_01fc8d58661c46 146-162
+spec/json_contract_spec.rb
+  s_faf38ef13e51b5::t_8c1c804868308a 143-151
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8381438fe9c33920d87d4c4969a92786e93a8cf8",
+  "prompts": {},
+  "sessions": {
+    "s_faf38ef13e51b5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "27b01a50-5931-4608-a510-43671fe9bc26",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Team AppThreat <cloud@appthreat.com>"
+    }
+  }
+}
