@@ -21,9 +21,9 @@ The gnu binaries need glibc 2.31 or newer (Ubuntu 20.04+, Debian 11+, RHEL 9+),
 and the macOS binaries need macOS 14 or newer.
 
 ```bash
-curl -LO https://github.com/AppThreat/ruby_ast_gen/releases/latest/download/ruby_ast_gen-2.1.1-linux-gnu-x86_64
-chmod +x ruby_ast_gen-2.1.1-linux-gnu-x86_64
-./ruby_ast_gen-2.1.1-linux-gnu-x86_64 -i . -o .ast
+curl -LO https://github.com/AppThreat/ruby_ast_gen/releases/latest/download/ruby_ast_gen-2.1.2-linux-gnu-x86_64
+chmod +x ruby_ast_gen-2.1.2-linux-gnu-x86_64
+./ruby_ast_gen-2.1.2-linux-gnu-x86_64 -i . -o .ast
 ```
 
 Verify downloads against the release's `SHA256SUMS`. macOS binaries are not
@@ -163,7 +163,9 @@ degraded rather than dropped: bytes that are invalid under the declared encoding
 and a magic comment naming an unusable encoding falls back to reading the file as UTF-8. Either
 way the file is still emitted, with invalid sequences replaced and the top-level
 `encoding_scrubbed: true` marker set — which is also set when a decoded-but-binary payload (for
-example from a `# coding: ASCII-8BIT` file) had to be replaced to be serializable.
+example from a `# coding: ASCII-8BIT` file, or from an escape such as `"\xFE\xFF"`) had to be
+replaced to be serializable. The `code` of such a literal keeps the escapes as written. A float
+that JSON cannot hold, such as `1e1020`, has the value `null`, and its `code` keeps the literal.
 
 Source nested deeper than `--max-depth` (default 250) AST levels is truncated rather than
 dropped: the boundary node carries `truncated: true` (alongside the legacy `nested: true`), the

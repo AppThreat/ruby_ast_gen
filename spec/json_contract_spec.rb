@@ -140,6 +140,15 @@ RSpec.describe "JSON shape contracts" do
     expect(rescue_node).not_to have_key(:children)
   end
 
+  it "emits null for a float that JSON cannot hold" do
+    ast = parse_source("x = [1e1020, 1.5]\n")
+    floats = ast[:rhs][:children]
+
+    expect(floats.map { |node| node[:value] }).to eq([nil, 1.5])
+    expect(floats.first[:meta_data][:code]).to eq("1e1020")
+    expect(NodeHandling.dump_json(ast)).to eq(JSON.generate(ast))
+  end
+
   it "preserves pattern matching contract keys", if: SpecCapabilities::GRAMMAR_AT_LEAST.call("3.1") do
     ast = parse_source(<<~RUBY)
       case payload
