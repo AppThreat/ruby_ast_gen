@@ -5,8 +5,8 @@ module RubyAstGen
   # the `parser` gem's AST builder, which the prism grammars use too, reports them as errors, and
   # one error costs the whole file.
   module ByteLiterals
-    # Prism's own errors for a regexp whose escapes do not form characters of the encoding.
-    REGEXP_ENCODING_ERROR = /\A(?:invalid multibyte escape|too short escaped multibyte character)/
+    # Prism's own errors for a regexp or a symbol whose escapes do not form characters of the encoding.
+    ENCODING_ERROR = /\A(?:invalid multibyte escape|too short escaped multibyte character|invalid symbol\z)/
 
     # As Ruby reads it, which includes `# vim: set fileencoding=euc-jp`. The suffix is from Emacs.
     CODING_COMMENT = /\A(?:\xEF\xBB\xBF)?\s*#.*?coding\s*[:=]\s*([\w.-]+?)(?:-unix|-dos|-mac)?(?![\w.-])/in
@@ -15,12 +15,12 @@ module RubyAstGen
       parser.builder.extend(Strings)
       return unless declares_other_encoding?(buffer)
 
-      parser.builder.extend(Regexps)
+      parser.builder.extend(OtherEncoding)
       parser.extend(PrismErrors)
     end
 
     # The buffer holds the source as UTF-8 whatever its magic comment says, so the grammars check
-    # regexps against UTF-8 also in a file where Ruby checks them against another encoding.
+    # regexps and symbols against UTF-8 also in a file where Ruby checks them against another encoding.
     def self.declares_other_encoding?(buffer)
       first, second = buffer.source.b.each_line.first(2)
       line = first&.start_with?("#!") ? second : first
@@ -43,8 +43,15 @@ module RubyAstGen
     end
 
     # For the builder of a file in another encoding.
-    module Regexps
+    module OtherEncoding
       private
+
+      # The value may become a symbol, which Ruby creates from any bytes in a binary string but not
+      # from invalid UTF-8.
+      def string_value(token)
+        value = super
+        value.valid_encoding? ? value : value.b
+      end
 
       # The builder compiles a regexp to find errors in it and its named captures. One that
       # compiles as bytes is well formed. Any other regexp keeps its original error.
@@ -67,7 +74,7 @@ module RubyAstGen
 
       # The errors are removed, not skipped, because a result with any error gives no tree.
       def unwrap(result, ...)
-        result.errors.reject! { |error| error.message.match?(REGEXP_ENCODING_ERROR) }
+        result.errors.reject! { |error| error.message.match?(ENCODING_ERROR) }
         super
       end
     end

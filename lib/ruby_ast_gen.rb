@@ -744,6 +744,10 @@ module RubyAstGen
       utf8, scrubbed = to_utf8(value.to_s)
       state[:scrubbed] = true if scrubbed
       [scrubbed ? utf8.to_sym : value, false]
+    when Float
+      # JSON has no infinity, which is what Ruby reads a literal such as 1e1020 as. The node's `code`
+      # keeps the literal.
+      [value.finite? ? value : nil, false]
     else
       [value, false]
     end
@@ -774,10 +778,14 @@ module RubyAstGen
         RubyAstGen::Logger.info "Retrying #{file_path} with #{candidate} after: #{error.message.lines.first&.strip}"
       end
       return parse_once(candidate, buffer)
-    rescue ::Parser::SyntaxError => e
+    rescue StandardError => e
+      # Besides rejecting a file, a grammar can crash on one that another grammar parses: the lexer of
+      # the parser gem does on /\c\xFF/.
       # When every grammar fails, the error of the newest one describes the file best.
       failed_class, error = candidate, e if error.nil? || candidate == newest_prism_translation_parser
     end
+
+    raise error unless error.is_a?(::Parser::SyntaxError)
 
     RubyAstGen::Logger.info "Failed to parse #{file_path}: #{error.message}"
     [nil, [], failed_class, [], error]

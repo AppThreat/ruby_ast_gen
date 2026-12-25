@@ -143,6 +143,23 @@ RSpec.describe "non-UTF-8 source handling" do
         end
     end
 
+    it "keeps a symbol that is valid in the encoding the file declares" do
+      ["# coding: euc-jp", "# vim: set fileencoding=euc-jp", "# coding: binary"].product([nil, "3.3", "2.7"])
+        .each do |comment, target|
+          ast = parse_binary_source("#{comment}\nx = :\"\\xA2\\xA2\"\n", parser_target: target)
+
+          expect(find_first(ast, "sym")[:meta_data][:code]).to eq(':"\xA2\xA2"')
+          expect { JSON.generate(ast) }.not_to raise_error
+        end
+    end
+
+    it "tries the next grammar when the one selected crashes on the file" do
+      ast = parse_binary_source("# coding: us-ascii\nx = /\\c\\xFF/\n", parser_target: "2.7")
+
+      expect(ast[:parser_backend]).to eq(RubyAstGen.newest_prism_translation_parser.to_s)
+      expect(find_first(ast, "regexp")[:meta_data][:code]).to eq('/\c\xFF/')
+    end
+
     it "still rejects what Ruby rejects" do
       ['x = :"\xFF"', 'x = /\xA2\xA2/', "# coding: utf-8\nx = /\\xA2\\xA2/", "# coding: euc-jp\nx = /\\xA2\\xA2(/"]
         .each do |source|
