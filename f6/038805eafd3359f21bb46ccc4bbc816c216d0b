@@ -1,0 +1,21 @@
+README.md
+  s_faf38ef13e51b5::t_8d1c45570fa850 24-26
+lib/ruby_ast_gen/version.rb
+  s_faf38ef13e51b5::t_4a61b9ee1143f8 4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f6038805eafd3359f21bb46ccc4bbc816c216d0b",
+  "prompts": {},
+  "sessions": {
+    "s_faf38ef13e51b5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "27b01a50-5931-4608-a510-43671fe9bc26",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Team AppThreat <cloud@appthreat.com>"
+    }
+  }
+}
