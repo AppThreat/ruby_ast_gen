@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "tempfile"
+require "tmpdir"
 require "json"
 
 RSpec.describe "JSON shape contracts" do
@@ -711,6 +712,32 @@ RSpec.describe "JSON shape contracts" do
 
         expect(ast).to include(type: "def", parser_backend: RubyAstGen.newest_prism_translation_parser.to_s)
       end
+    end
+
+    # Ruby 4.1 rejects each of these as a void value expression and Ruby 4.0 accepts it.
+    {
+      "a begin body that returns early" => "x = begin; return; 1; end\n",
+      "a case whose branches all return" => "def f(a)\n  x = case a\n      when 1 then return 1\n      else return 2\n      end\nend\n",
+      "a parenthesised return followed by a value" => "def f\n  x = (return; 1)\nend\n"
+    }.each do |description, source|
+      it "keeps #{description} by falling back to the previous grammar" do
+        [nil, "4.0"].each do |target|
+          expect(parse_source(source, parser_target: target))
+            .to include(parser_backend: "Prism::Translation::Parser40")
+        end
+      end
+    end
+
+    it "reports a file that no grammar accepts with the newest grammar's error" do
+      result = {}
+      Dir.mktmpdir do |dir|
+        path = File.join(dir, "broken.rb")
+        File.write(path, "def f(&nil,)\nend\n")
+        expect(RubyAstGen.parse_file(path, "broken.rb", result: result)).to be_nil
+      end
+
+      expect(result).to include(outcome: :failed)
+      expect(result[:parse_error]).to include(line: 1)
     end
 
     it "rejects a trailing comma where Ruby 4.1 does not allow one" do

@@ -2,7 +2,7 @@
 
 A Ruby parser than dumps the AST as JSON output. Uses both the
 [`parser` gem](https://github.com/whitequark/parser/tree/90e0a4e2be86b02c423c77337adcfccdf6dd611b) and prism gem, thus supports
-parsing Ruby version 1.8, 1.9, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 3.0, 3.1, 3.2, 3.3, 3.4, 4.0, and 4.1 (preview) syntax
+parsing Ruby version 1.8, 1.9, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 3.0, 3.1, 3.2, 3.3, 3.4, 4.0, and 4.1 syntax
 with backwards-compatible AST formats.
 
 ## Usage
@@ -21,9 +21,9 @@ The gnu binaries need glibc 2.31 or newer (Ubuntu 20.04+, Debian 11+, RHEL 9+),
 and the macOS binaries need macOS 14 or newer.
 
 ```bash
-curl -LO https://github.com/AppThreat/ruby_ast_gen/releases/latest/download/ruby_ast_gen-2.1.0-linux-gnu-x86_64
-chmod +x ruby_ast_gen-2.1.0-linux-gnu-x86_64
-./ruby_ast_gen-2.1.0-linux-gnu-x86_64 -i . -o .ast
+curl -LO https://github.com/AppThreat/ruby_ast_gen/releases/latest/download/ruby_ast_gen-2.1.1-linux-gnu-x86_64
+chmod +x ruby_ast_gen-2.1.1-linux-gnu-x86_64
+./ruby_ast_gen-2.1.1-linux-gnu-x86_64 -i . -o .ast
 ```
 
 Verify downloads against the release's `SHA256SUMS`. macOS binaries are not
@@ -111,8 +111,10 @@ key of every generated JSON file (alongside `generator_version` and `ruby_versio
   3. the closest older prism grammar, and finally the newest available.
      A missing minor version is treated as `.0` (`--parser-target 4` means 4.0).
 - If a file fails with a syntax error under the selected grammar, parsing is retried once with
-  the newest grammar before the file is skipped (skipped when that is the grammar that just
-  failed).
+  the newest grammar (unless that is the grammar that just failed). If the newest grammar rejects
+  it too, the grammar one release older is tried before the file is skipped. Ruby 4.1 reports more
+  void value expressions than 4.0, so code such as `x = begin; return; 1; end` parses with
+  `Prism::Translation::Parser40`, which `parser_backend` then records.
 - The Ruby 4.1 grammar needs prism 2.2 or newer. prism 2.0 and 2.1 (2.1.0 is the default gem of
   Ruby 4.1.0-preview2) fail on a method that has both a `&nil` parameter and a body, so a run
   outside Bundler on such a runtime needs a newer prism installed.
@@ -297,7 +299,7 @@ binary fails verification today. Each script's header documents the rest.
 
 Consumers invoke the generator as **`rbastgen`**, which is not this gem's executable: it is a Node
 wrapper shipped by [atom-parsetools](https://github.com/AppThreat/atom-parsetools) that runs a
-bundled copy of `ruby_ast_gen` under a Ruby interpreter (3.4.x or 4.0.x). So the easiest way to put
+bundled copy of `ruby_ast_gen` under a Ruby interpreter (3.4.x or 4.0.x, and 4.1.x from atom-parsetools 2.0.11). So the easiest way to put
 a working branch in front of chen or atom is to leave `rbastgen` alone and repoint the wrapper:
 
 ```bash
