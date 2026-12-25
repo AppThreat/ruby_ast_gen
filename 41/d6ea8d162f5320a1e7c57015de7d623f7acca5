@@ -1,0 +1,27 @@
+.github/workflows/pr.yaml
+  s_faf38ef13e51b5::t_db2d4621d0faf7 42
+README.md
+  s_faf38ef13e51b5::t_ae68a8630e4ab8 5,114-117,302
+lib/ruby_ast_gen.rb
+  s_faf38ef13e51b5::t_54d00da570ee7b 770-785,875-881
+spec/json_contract_spec.rb
+  s_faf38ef13e51b5::t_13a9e7aa9e8b8b 4,717-742
+spec/ruby_ast_gen_spec.rb
+  s_faf38ef13e51b5::t_76655aa09f2f40 526-532
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "41d6ea8d162f5320a1e7c57015de7d623f7acca5",
+  "prompts": {},
+  "sessions": {
+    "s_faf38ef13e51b5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "27b01a50-5931-4608-a510-43671fe9bc26",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Team AppThreat <cloud@appthreat.com>"
+    }
+  }
+}
