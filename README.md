@@ -21,9 +21,9 @@ The gnu binaries need glibc 2.31 or newer (Ubuntu 20.04+, Debian 11+, RHEL 9+),
 and the macOS binaries need macOS 14 or newer.
 
 ```bash
-curl -LO https://github.com/AppThreat/ruby_ast_gen/releases/latest/download/ruby_ast_gen-2.1.0-linux-gnu-x86_64
-chmod +x ruby_ast_gen-2.1.0-linux-gnu-x86_64
-./ruby_ast_gen-2.1.0-linux-gnu-x86_64 -i . -o .ast
+curl -LO https://github.com/AppThreat/ruby_ast_gen/releases/latest/download/ruby_ast_gen-2.1.1-linux-gnu-x86_64
+chmod +x ruby_ast_gen-2.1.1-linux-gnu-x86_64
+./ruby_ast_gen-2.1.1-linux-gnu-x86_64 -i . -o .ast
 ```
 
 Verify downloads against the release's `SHA256SUMS`. macOS binaries are not
