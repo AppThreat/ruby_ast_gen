@@ -767,25 +767,25 @@ module RubyAstGen
   # sink: the retry's warnings must not be mixed with the failed grammar's view of the file, so
   # only the attempt that produced the returned AST contributes.
   def self.parse_with_retry(parser_class, buffer, file_path)
+    failed_class = error = nil
+    [parser_class, *syntax_retry_parsers(parser_class)].each do |candidate|
+      if error
+        RubyAstGen::Logger.info "Retrying #{file_path} with #{candidate} after: #{error.message.lines.first&.strip}"
+      end
+      return parse_once(candidate, buffer)
+    rescue ::Parser::SyntaxError => e
+      # When every grammar fails, the error of the newest one describes the file best.
+      failed_class, error = candidate, e if error.nil? || candidate == newest_prism_translation_parser
+    end
+
+    RubyAstGen::Logger.info "Failed to parse #{file_path}: #{error.message}"
+    [nil, [], failed_class, [], error]
+  end
+
+  def self.parse_once(parser_class, buffer)
     parser = instantiate_parser(parser_class, diagnostics = [])
     ast, comments = parser.parse_with_comments(buffer)
     [ast, comments, parser_class, diagnostics, nil]
-  rescue ::Parser::SyntaxError => e
-    retry_class = syntax_retry_parser(parser_class)
-    if retry_class.nil?
-      RubyAstGen::Logger.info "Failed to parse #{file_path}: #{e.message}"
-      return [nil, [], parser_class, [], e]
-    end
-
-    RubyAstGen::Logger.info "Retrying #{file_path} with #{retry_class} after: #{e.message.lines.first&.strip}"
-    begin
-      parser = instantiate_parser(retry_class, diagnostics = [])
-      ast, comments = parser.parse_with_comments(buffer)
-      [ast, comments, retry_class, diagnostics, nil]
-    rescue ::Parser::SyntaxError => retry_error
-      RubyAstGen::Logger.info "Failed to parse #{file_path}: #{retry_error.message}"
-      [nil, [], retry_class, [], retry_error]
-    end
   end
 
   # A fresh parser per parse call, with warnings routed into +sink+ instead of dropped. The
@@ -872,11 +872,13 @@ module RubyAstGen
     end
   end
 
-  # A file rejected by an older grammar may still be valid newer Ruby, so retry once with the
-  # newest grammar available. Skipped when that is the grammar that just failed.
-  def self.syntax_retry_parser(failed_parser)
-    newest = newest_prism_translation_parser
-    newest if newest && newest != failed_parser
+  # The grammars to try after +failed_parser+ rejected a file: the newest prism grammar, because the
+  # file may use newer syntax, and then the one before it, because a release can also reject code
+  # that was valid until then. Ruby 4.1 does so for more void value expressions, such as
+  # `x = begin; return; 1; end`.
+  def self.syntax_retry_parsers(failed_parser)
+    newest_first = prism_translation_parser_candidates.sort_by { |major, minor, _parser| [-major, -minor] }
+    newest_first.first(2).map(&:last) - [failed_parser]
   end
 
   # Files parsed as Ruby: well-known basenames of Ruby DSL files, in any directory, plus

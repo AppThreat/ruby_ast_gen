@@ -523,8 +523,13 @@ RSpec.describe RubyAstGen do
       expect(ast[:parser_backend]).to eq(RubyAstGen.newest_prism_translation_parser.to_s)
     end
 
-    it "does not retry when the newest grammar is the one that failed", if: SpecCapabilities::PRISM do
-      expect(RubyAstGen.syntax_retry_parser(RubyAstGen.newest_prism_translation_parser)).to be_nil
+    it "retries with the two newest grammars, never the one that failed", if: SpecCapabilities::PRISM do
+      newest = RubyAstGen.newest_prism_translation_parser
+      previous = RubyAstGen.syntax_retry_parsers(newest).first
+
+      expect(RubyAstGen.syntax_retry_parsers(newest)).to eq([previous])
+      expect(RubyAstGen.syntax_retry_parsers(previous)).to eq([newest])
+      expect(RubyAstGen.syntax_retry_parsers(nil)).to eq([newest, previous])
     end
 
     it "still rejects files no grammar can parse" do

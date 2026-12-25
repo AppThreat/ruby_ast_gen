@@ -39,7 +39,7 @@ jobs:
           - { os: ubuntu-24.04, ruby: "3.3.14" }
           - { os: ubuntu-24.04, ruby: "3.4.13" }
           - { os: ubuntu-24.04, ruby: "4.0.10" }
-          # Ruby 4.1 preview. It becomes a required row once 4.1.0 is final.
+          # Ruby 4.1 preview. It becomes a required 4.1.0 row once ruby/setup-ruby offers that version.
           - { os: ubuntu-24.04, ruby: "4.1.0-preview2", experimental: true }
           # Alternative implementations: the short version selects the newest patch of the line.
           # JRuby matters most - the released gem is packaged for it.
