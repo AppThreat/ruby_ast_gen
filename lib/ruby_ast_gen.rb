@@ -6,6 +6,7 @@ require 'time'
 require_relative 'ruby_ast_gen/version'
 require_relative 'ruby_ast_gen/node_handling'
 require_relative 'ruby_ast_gen/cli'
+require_relative 'ruby_ast_gen/byte_literals'
 
 module RubyAstGen
 
@@ -784,6 +785,7 @@ module RubyAstGen
 
   def self.parse_once(parser_class, buffer)
     parser = instantiate_parser(parser_class, diagnostics = [])
+    ByteLiterals.accept_in(parser, buffer)
     ast, comments = parser.parse_with_comments(buffer)
     [ast, comments, parser_class, diagnostics, nil]
   end

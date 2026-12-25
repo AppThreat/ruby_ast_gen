@@ -7,12 +7,12 @@ RSpec.describe "non-UTF-8 source handling" do
   # The bytes are written at runtime with binwrite instead of being checked in as corpus
   # fixtures: editors, git autocrlf, and other tooling can silently rewrite non-UTF-8
   # files in a working copy, and the spec must control the bytes exactly.
-  def parse_binary_source(bytes)
+  def parse_binary_source(bytes, **options)
     file = Tempfile.new(["encoding", ".rb"])
     file.binmode
     file.write(bytes)
     file.flush
-    RubyAstGen.parse_file(file.path, File.basename(file.path))
+    RubyAstGen.parse_file(file.path, File.basename(file.path), **options)
   ensure
     file&.close
     file&.unlink
@@ -103,5 +103,57 @@ RSpec.describe "non-UTF-8 source handling" do
     expect(ast[:meta_data][:code]).to eq("x = 1 y = \"ab\"")
     expect(find_first(ast, "str")[:meta_data][:code]).to eq("\"ab\"")
     expect(ast).not_to include(:encoding_scrubbed)
+  end
+
+  describe "escapes that are not valid UTF-8" do
+    {
+      "a string" => ['x = "\xFE\xFF"', "str", "\uFFFD\uFFFD"],
+      "a character" => ['x = ?\xFF', "str", "\uFFFD"],
+      "a string joined to another" => ['x = "\xFF" "b"', "str", "b"],
+      "a string with interpolation" => ['x = "#{a}\xFF"', "str", "\uFFFD"],
+      "a word array" => ['x = %W[\xFF]', "str", "\uFFFD"],
+      "a command" => ['x = `\xFF`', "str", "\uFFFD"],
+      "a heredoc" => ["x = <<A\n\\xFF\nA", "str", "\uFFFD\n"],
+      "an indented heredoc" => ["x = <<~A\n  \\xFF\nA", "str", "\uFFFD\n"],
+      "a symbol in a binary file" => ["# coding: binary\nx = :\"\\xFF\"", "sym", "\uFFFD"]
+    }.each do |description, (source, type, value)|
+      it "keeps #{description}" do
+        [nil, "3.3", "2.7"].each do |target|
+          ast = parse_binary_source("#{source}\n", parser_target: target)
+
+          expect(ast).to include(encoding_scrubbed: true)
+          expect(find_first(ast, type)[:value].to_s).to eq(value)
+          expect { JSON.generate(ast) }.not_to raise_error
+        end
+      end
+    end
+
+    it "keeps the escapes as written in the code" do
+      ast = parse_binary_source('x = "\xFE\xFF"')
+
+      expect(find_first(ast, "str")[:meta_data][:code]).to eq('"\xFE\xFF"')
+    end
+
+    it "keeps a regexp that is valid in the encoding the file declares" do
+      ["# coding: euc-jp", "# vim: set fileencoding=euc-jp", "#!/usr/bin/env ruby\n# -*- coding: euc-jp-unix -*-"]
+        .product([nil, "3.3", "2.7"]).each do |comment, target|
+          ast = parse_binary_source("#{comment}\nx = /(?<n>\\xA2\\xA2)/ =~ y\n", parser_target: target)
+
+          expect(find_first(ast, "regexp")[:meta_data][:code]).to eq('/(?<n>\xA2\xA2)/')
+        end
+    end
+
+    it "still rejects what Ruby rejects" do
+      ['x = :"\xFF"', 'x = /\xA2\xA2/', "# coding: utf-8\nx = /\\xA2\\xA2/", "# coding: euc-jp\nx = /\\xA2\\xA2(/"]
+        .each do |source|
+          result = {}
+          Tempfile.create(["rejected", ".rb"]) do |file|
+            file.write(source)
+            file.flush
+            expect(RubyAstGen.parse_file(file.path, "rejected.rb", result: result)).to be_nil
+          end
+          expect(result).to include(outcome: :failed)
+        end
+    end
   end
 end
