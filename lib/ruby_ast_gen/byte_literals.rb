@@ -57,14 +57,16 @@ module RubyAstGen
       # compiles as bytes is well formed. Any other regexp keeps its original error.
       def static_regexp(parts, options)
         super
-      rescue RegexpError => e
-        begin
-          flags = Regexp::NOENCODING
-          flags |= Regexp::EXTENDED if options.children.include?(:x)
-          Regexp.new(static_string(parts).b, flags)
-        rescue RegexpError
-          raise e
-        end
+      rescue RegexpError
+        regexp_of_bytes(parts, options) || raise
+      end
+
+      def regexp_of_bytes(parts, options)
+        flags = Regexp::NOENCODING
+        flags |= Regexp::EXTENDED if options.children.include?(:x)
+        Regexp.new(static_string(parts).b, flags)
+      rescue RegexpError
+        nil
       end
     end
 
